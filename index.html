@@ -1,0 +1,2292 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>fawakihAI | نظام التحليل الذكي</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-void: #070310;
+      --card-glass: rgba(18, 11, 34, 0.86);
+      --gold-main: #fbbf24;
+      --gold-bright: #fde047;
+      --violet-main: #9333ea;
+      --violet-glow: #c084fc;
+      --cyan-glow: #38bdf8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Cairo', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background-color: var(--bg-void);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* إضاءة محيطية ناعمة تتحرك بهدوء */
+    .ambient-lights {
+      position: fixed;
+      inset: -35%;
+      pointer-events: none;
+      z-index: 0;
+      background:
+        radial-gradient(circle at 30% 25%, rgba(147, 51, 234, 0.24) 0%, transparent 46%),
+        radial-gradient(circle at 72% 72%, rgba(56, 189, 248, 0.14) 0%, transparent 48%),
+        radial-gradient(circle at 50% 48%, rgba(192, 38, 211, 0.12) 0%, transparent 55%);
+      animation: slowLightsMove 14s ease-in-out infinite alternate;
+    }
+
+    @keyframes slowLightsMove {
+      0% { transform: translate(-2%, -2%) scale(1); opacity: 0.8; }
+      50% { transform: translate(2%, 1.5%) scale(1.06); opacity: 1; }
+      100% { transform: translate(-1.5%, 2.5%) scale(1.08); opacity: 0.85; }
+    }
+
+    /* طبقة الجزيئات والأضواء الخفيفة المتطايرة */
+    .particles-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      overflow: hidden;
+    }
+
+    .light-speck {
+      position: absolute;
+      border-radius: 50%;
+      background: #ffffff;
+      opacity: 0;
+      animation: speckFloat linear infinite;
+    }
+
+    @keyframes speckFloat {
+      0% { transform: translateY(12px) scale(0.7); opacity: 0; }
+      25% { opacity: 0.75; }
+      75% { opacity: 0.55; }
+      100% { transform: translateY(-45px) scale(1.1); opacity: 0; }
+    }
+
+    /* =========================================================
+       شاشة الدخول الافتتاحية (مطابقة للتصميم مع حقوقنا الخاصة)
+       ========================================================= */
+    #splashOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: radial-gradient(circle at 50% 38%, #221046 0%, #0d061c 58%, #06020d 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      transition: opacity 0.5s ease, visibility 0.5s ease;
+    }
+
+    #splashOverlay.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .splash-glow-ring {
+      position: absolute;
+      width: 310px;
+      height: 310px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(168, 85, 247, 0.25) 0%, rgba(56, 189, 248, 0.08) 45%, transparent 72%);
+      filter: blur(18px);
+      pointer-events: none;
+      animation: pulseHalo 3.5s ease-in-out infinite alternate;
+    }
+
+    @keyframes pulseHalo {
+      0% { transform: scale(0.95); opacity: 0.7; }
+      100% { transform: scale(1.1); opacity: 1; }
+    }
+
+    .logos-pair {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      margin-bottom: 28px;
+    }
+
+    /* أيقونة Ya اليسرى */
+    .tile-logo-yalla {
+      width: 82px;
+      height: 82px;
+      border-radius: 22px;
+      background: linear-gradient(135deg, #bef264 0%, #2dd4bf 50%, #06b6d4 100%);
+      box-shadow: 0 0 32px rgba(45, 212, 191, 0.48), inset 0 1px 2px rgba(255, 255, 255, 0.6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* شعاع الاتصال والبرق الأوسط */
+    .beam-line {
+      width: 96px;
+      height: 2.5px;
+      background: rgba(168, 85, 247, 0.28);
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 4px;
+    }
+
+    .beam-line::before {
+      content: "";
+      position: absolute;
+      inset: -1px 0;
+      background: linear-gradient(90deg, transparent, #38bdf8, #d946ef, transparent);
+      animation: beamSweep 1.2s ease-in-out infinite;
+    }
+
+    @keyframes beamSweep {
+      0% { transform: translateX(35%); opacity: 0.3; }
+      50% { opacity: 1; }
+      100% { transform: translateX(-35%); opacity: 0.3; }
+    }
+
+    .beam-node {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #2a184d 0%, #140b29 100%);
+      border: 1.5px solid rgba(192, 132, 252, 0.75);
+      box-shadow: 0 0 18px rgba(168, 85, 247, 0.85);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #e9d5ff;
+      font-size: 0.85rem;
+      z-index: 2;
+    }
+
+    .beam-dot {
+      position: absolute;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #38bdf8;
+      box-shadow: 0 0 10px #38bdf8;
+      right: 16px;
+    }
+
+    /* أيقونة fawakihAI اليمنى بإطار مضيء وانعكاس */
+    .tile-logo-fawakih-wrap {
+      padding: 4px;
+      border-radius: 22px;
+      border: 1.5px solid rgba(240, 171, 252, 0.65);
+      background: rgba(255, 255, 255, 0.04);
+      box-shadow: 0 0 34px rgba(192, 38, 211, 0.55);
+    }
+
+    .tile-logo-fawakih {
+      width: 74px;
+      height: 74px;
+      border-radius: 17px;
+      background: linear-gradient(160deg, #1d1035 0%, #090514 70%, #24113d 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .tile-logo-fawakih::after {
+      content: "";
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 28%;
+      background: linear-gradient(180deg, transparent, rgba(217, 70, 239, 0.25));
+      pointer-events: none;
+    }
+
+    .splash-tag {
+      position: relative;
+      z-index: 2;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 3.5px;
+      color: #a78bfa;
+      margin-bottom: 6px;
+      text-transform: uppercase;
+    }
+
+    .splash-heading {
+      position: relative;
+      z-index: 2;
+      font-size: 1.85rem;
+      font-weight: 900;
+      margin-bottom: 22px;
+      color: #ffffff;
+      letter-spacing: 0.5px;
+      text-shadow: 0 0 20px rgba(192, 132, 252, 0.45);
+    }
+
+    .splash-heading span {
+      color: #c084fc;
+    }
+
+    .splash-status-row {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: #cbd5e1;
+      margin-bottom: 12px;
+    }
+
+    .pulse-green {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #10b981;
+      box-shadow: 0 0 10px #10b981;
+      animation: pulseDot 1.6s ease-in-out infinite;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.3); opacity: 0.65; }
+    }
+
+    .progress-bg {
+      position: relative;
+      z-index: 2;
+      width: 220px;
+      height: 5px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 99px;
+      overflow: hidden;
+      margin-bottom: 8px;
+    }
+
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      border-radius: 99px;
+      background: linear-gradient(90deg, #9333ea 0%, #6366f1 55%, #38bdf8 100%);
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.7);
+      transition: width 0.1s linear;
+    }
+
+    .progress-text {
+      position: relative;
+      z-index: 2;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.76rem;
+      color: #94a3b8;
+    }
+
+    .splash-copyright {
+      position: absolute;
+      bottom: 22px;
+      z-index: 2;
+      text-align: center;
+      font-size: 0.72rem;
+      color: rgba(203, 213, 225, 0.62);
+      line-height: 1.6;
+    }
+
+    .splash-copyright strong {
+      color: #c084fc;
+      font-weight: 800;
+    }
+
+    /* =========================================================
+       الشاشة الرئيسية النظيفة (100dvh بدون تمرير)
+       ========================================================= */
+    .main-viewport {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 418px;
+      height: 100dvh;
+      padding: 10px 14px 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    /* الشريط العلوي */
+    .top-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 42px;
+    }
+
+    .mind-pill {
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      color: #6ee7b7;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 0 12px rgba(16, 185, 129, 0.15);
+    }
+
+    .brand-center {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand-logo-sq {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      background: #120d21;
+      border: 1.5px solid #c026d3;
+      box-shadow: 0 0 14px rgba(192, 38, 211, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .brand-title {
+      font-size: 1.42rem;
+      font-weight: 900;
+      color: #c4b5fd;
+      letter-spacing: 0.3px;
+      text-shadow: 0 0 14px rgba(192, 132, 252, 0.3);
+    }
+
+    .brand-title span {
+      color: #ffffff;
+    }
+
+    .sound-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #e2e8f0;
+      font-size: 0.9rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    /* حاوية لوحة الفواكه النظيفة */
+    .board-wrapper {
+      position: relative;
+      width: 100%;
+      border-radius: 22px;
+      border: 1.6px solid rgba(251, 191, 36, 0.36);
+      box-shadow:
+        0 18px 42px rgba(0, 0, 0, 0.85),
+        0 0 26px rgba(147, 51, 234, 0.22);
+      overflow: hidden;
+      background-color: #191029;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .top-brand-bar {
+      width: 100%;
+      height: 32px;
+      background: linear-gradient(180deg, #170e28 0%, #23153b 100%);
+      border-bottom: 1px solid rgba(251, 191, 36, 0.24);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 4;
+    }
+
+    .fawakih-ribbon {
+      background: linear-gradient(180deg, #ef4444 0%, #b91c1c 100%);
+      color: #ffffff;
+      font-weight: 900;
+      font-size: 0.84rem;
+      padding: 0px 28px;
+      border-radius: 6px;
+      border: 1px solid rgba(254, 202, 202, 0.72);
+      box-shadow: 0 3px 12px rgba(220, 38, 38, 0.6);
+      letter-spacing: 0.5px;
+    }
+
+    /* الصورة board.jpg */
+    .board-image-box {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 0.86;
+      background-image: url('board.jpg');
+      background-size: 100% 100%;
+      background-position: center;
+      background-repeat: no-repeat;
+    }
+
+    /* شبكة التفاعل مضبوطة 100% على صورتك */
+    .overlay-grid {
+      direction: ltr;
+      position: absolute;
+      top: 2.8%;
+      bottom: 2.8%;
+      left: 2.6%;
+      right: 2.6%;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      gap: 2.2%;
+      z-index: 3;
+    }
+
+    .fruit-slot {
+      position: relative;
+      border-radius: 14px;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: transform 0.16s ease, border-color 0.28s ease, box-shadow 0.28s ease, background 0.28s ease;
+      overflow: hidden;
+    }
+
+    .fruit-slot:active {
+      transform: scale(0.95);
+    }
+
+    /* شريط اسم الفاكهة يغطي "5 مرة" وأيقونة اليد البيضاء نظيفاً ويترك الفاكهة مكشوفة 100% */
+    .name-patch {
+      direction: rtl;
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 36.5%;
+      background: linear-gradient(180deg, rgba(61, 28, 82, 0.96) 0%, #301545 48%, #230e35 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: #f8fafc;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95);
+      transition: color 0.25s ease, background 0.25s ease;
+    }
+
+    /* وميض خفيف عند تسجيل الفاكهة الفائزة */
+    .fruit-slot.just-trained {
+      border-color: #10b981;
+      box-shadow: 0 0 18px rgba(16, 185, 129, 0.75);
+    }
+
+    /* حركة المسح الضوئي لسحب التوقعات */
+    .fruit-slot.is-scanning {
+      border-color: #38bdf8;
+      box-shadow: 0 0 20px rgba(56, 189, 248, 0.9), inset 0 0 14px rgba(56, 189, 248, 0.35);
+    }
+
+    /* تعتيم غير المرشحات وإبقاء المرشحات ساطعة 100% */
+    .overlay-grid.picks-active .fruit-slot:not(.is-picked) {
+      background: rgba(7, 3, 16, 0.64);
+    }
+
+    .fruit-slot.is-picked {
+      background: transparent !important;
+      border: 2.3px solid #c084fc;
+      box-shadow: 0 0 22px rgba(192, 132, 252, 0.88), inset 0 0 12px rgba(192, 132, 252, 0.28);
+      animation: softGlow 2.2s ease-in-out infinite;
+    }
+
+    .fruit-slot.is-picked.best-pick {
+      border: 2.6px solid var(--gold-main);
+      box-shadow: 0 0 28px rgba(251, 191, 36, 0.96), inset 0 0 16px rgba(251, 191, 36, 0.38);
+      transform: scale(1.03);
+      z-index: 4;
+    }
+
+    .fruit-slot.is-picked .name-patch {
+      color: #f3e8ff;
+    }
+
+    .fruit-slot.is-picked.best-pick .name-patch {
+      color: var(--gold-bright);
+      background: linear-gradient(180deg, rgba(120, 53, 15, 0.94) 0%, #451a03 100%);
+    }
+
+    @keyframes softGlow {
+      0%, 100% { filter: brightness(1); }
+      50% { filter: brightness(1.16); }
+    }
+
+    /* شاشة العداد الوسطى LED */
+    .center-led {
+      background: radial-gradient(circle, #881337 0%, #450a0a 100%);
+      border: 2.5px solid #f59e0b;
+      border-radius: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      box-shadow: 0 0 18px rgba(245, 158, 11, 0.6), inset 0 0 12px rgba(0, 0, 0, 0.85);
+    }
+
+    .center-led::before {
+      content: "";
+      position: absolute;
+      inset: 3px;
+      border: 2px dotted #fef08a;
+      border-radius: 10px;
+      opacity: 0.9;
+      pointer-events: none;
+    }
+
+    .led-digits {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 1.85rem;
+      font-weight: 900;
+      color: #fde047;
+      text-shadow: 0 0 12px rgba(253, 224, 71, 0.88);
+      line-height: 1;
+    }
+
+    .led-caption {
+      direction: rtl;
+      font-size: 0.62rem;
+      font-weight: 800;
+      color: #fef08a;
+      margin-top: 3px;
+    }
+
+    /* شريط الحالة المدمج */
+    .status-bar-pill {
+      width: 100%;
+      height: 44px;
+      background: var(--card-glass);
+      border: 1.5px solid rgba(168, 85, 247, 0.4);
+      box-shadow: 0 0 20px rgba(139, 92, 246, 0.16);
+      border-radius: 14px;
+      padding: 0 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .status-msg {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: #e2e8f0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .status-msg.warn-shake {
+      color: var(--gold-main);
+      animation: rowShake 0.35s ease;
+    }
+
+    @keyframes rowShake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-4px); }
+      75% { transform: translateX(4px); }
+    }
+
+    .undo-btn {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #cbd5e1;
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    /* زر سحب التوقعات */
+    .analyze-btn {
+      width: 100%;
+      height: 49px;
+      border-radius: 15px;
+      border: 1px solid rgba(216, 180, 254, 0.38);
+      background: linear-gradient(90deg, #7c3aed 0%, #9333ea 50%, #6d28d9 100%);
+      box-shadow: 0 6px 24px rgba(147, 51, 234, 0.5);
+      color: #ffffff;
+      font-size: 1.04rem;
+      font-weight: 900;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: all 0.2s ease;
+    }
+
+    .analyze-btn:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    .analyze-btn:disabled {
+      background: #160f26;
+      border: 1px solid rgba(168, 85, 247, 0.22);
+      color: #94a3b8;
+      box-shadow: none;
+      cursor: not-allowed;
+    }
+
+    /* شارة VIP وحقوق البرمجة السفلية */
+    .vip-bottom-bar {
+      width: 100%;
+      height: 42px;
+      border-radius: 14px;
+      background: linear-gradient(90deg, rgba(234, 179, 8, 0.08), rgba(251, 191, 36, 0.14), rgba(234, 179, 8, 0.08));
+      border: 1.5px solid rgba(251, 191, 36, 0.52);
+      box-shadow: 0 0 16px rgba(251, 191, 36, 0.12);
+      color: #fde047;
+      font-size: 0.86rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .rights-sub {
+      text-align: center;
+      font-size: 0.65rem;
+      color: rgba(148, 163, 184, 0.72);
+      letter-spacing: 0.3px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="ambient-lights"></div>
+  <div class="particles-layer" id="particlesLayer"></div>
+
+  <!-- شاشة الدخول الافتتاحية (مطابقة للتصميم مع حقوق البرمجة الخاصة) -->
+  <div id="splashOverlay">
+    <div class="splash-glow-ring"></div>
+
+    <div class="logos-pair">
+      <div class="tile-logo-yalla">
+        <svg width="64" height="64" viewBox="0 0 100 100">
+          <text x="50" y="66" text-anchor="middle" font-family="Cairo, sans-serif" font-weight="900" font-size="48" fill="#ffffff" stroke="#0f172a" stroke-width="6" paint-order="stroke">Ya</text>
+        </svg>
+      </div>
+
+      <div class="beam-line">
+        <div class="beam-node">⚡</div>
+        <div class="beam-dot"></div>
+      </div>
+
+      <div class="tile-logo-fawakih-wrap">
+        <div class="tile-logo-fawakih">
+          <svg width="42" height="42" viewBox="0 0 100 100" fill="none">
+            <defs>
+              <linearGradient id="spGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#f472b6" />
+                <stop offset="50%" stop-color="#c084fc" />
+                <stop offset="100%" stop-color="#7c3aed" />
+              </linearGradient>
+            </defs>
+            <path d="M47 18 L24 62" stroke="url(#spGrad)" stroke-width="11" stroke-linecap="round"/>
+            <path d="M53 18 L78 65" stroke="url(#spGrad)" stroke-width="11" stroke-linecap="round"/>
+            <path d="M20 52 L54 52" stroke="url(#spGrad)" stroke-width="11" stroke-linecap="round"/>
+            <circle cx="24" cy="76" r="7.5" fill="#f472b6"/>
+          </svg>
+          <div style="font-size:0.6rem; font-weight:900; color:#fff; margin-top:2px;">fawakih<span style="color:#c084fc;">AI</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="splash-tag">PROPRIETARY AI SYSTEM</div>
+    <div class="splash-heading">fawakih<span>AI</span></div>
+
+    <div class="splash-status-row">
+      <div class="pulse-green"></div>
+      <span id="splashLabel">جاري تهيئة النظام...</span>
+    </div>
+
+    <div class="progress-bg">
+      <div class="progress-bar" id="splashFill"></div>
+    </div>
+    <div class="progress-text" id="splashPct">0%</div>
+
+    <div class="splash-copyright">
+      جميع الحقوق محفوظة <strong>© fawakihAI</strong><br>
+      أداة تحليل مستقلة • برمجة وخوارزميات خاصة
+    </div>
+  </div>
+
+  <!-- الشاشة الرئيسية الثابتة -->
+  <div class="main-viewport">
+    <div class="top-header">
+      <div class="mind-pill">
+        <div class="pulse-green"></div>
+        <span>العقل 2 نشط</span>
+      </div>
+
+      <div class="brand-center">
+        <div class="brand-title">fawakih<span>AI</span></div>
+        <div class="brand-logo-sq">
+          <svg width="20" height="20" viewBox="0 0 100 100" fill="none">
+            <defs>
+              <linearGradient id="hdGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#f472b6" />
+                <stop offset="100%" stop-color="#9333ea" />
+              </linearGradient>
+            </defs>
+            <path d="M47 18 L24 62" stroke="url(#hdGrad)" stroke-width="12" stroke-linecap="round"/>
+            <path d="M53 18 L78 65" stroke="url(#hdGrad)" stroke-width="12" stroke-linecap="round"/>
+            <path d="M20 52 L54 52" stroke="url(#hdGrad)" stroke-width="12" stroke-linecap="round"/>
+            <circle cx="24" cy="76" r="8" fill="#f472b6"/>
+          </svg>
+        </div>
+      </div>
+
+      <button class="sound-btn" id="sndBtn" onclick="toggleAudio()">🔊</button>
+    </div>
+
+    <!-- لوحة الصورة board.jpg -->
+    <div class="board-wrapper">
+      <div class="top-brand-bar">
+        <div class="fawakih-ribbon">fawakihAI</div>
+      </div>
+      <div class="board-image-box">
+        <div class="overlay-grid" id="overlayGrid"></div>
+      </div>
+    </div>
+
+    <!-- شريط الحالة المدمج -->
+    <div class="status-bar-pill">
+      <div class="status-msg" id="statusLine">
+        👆 اضغط على <b>الفاكهة التي نزلت</b> لتسجيلها
+      </div>
+      <button class="undo-btn" onclick="undoLastFruit()">تراجع</button>
+    </div>
+
+    <!-- زر سحب التوقعات -->
+    <button class="analyze-btn" id="analyzeButton" onclick="startRoundAnalysis()" disabled>
+      سجّل الفاكهة الفائزة أولاً
+    </button>
+
+    <!-- شارة VIP وحقوق البرمجة -->
+    <div class="vip-bottom-bar">
+      <span>💎</span>
+      <span>عضوية VIP مفعلة بنجاح</span>
+    </div>
+    <div class="rights-sub">© fawakihAI • خوارزميات التحليل الذكي الخاصة</div>
+  </div>
+
+<script>
+/**
+ * ============================================================================
+ * fawakihAI - NEXUS FIRST ALGORITHM ENGINE (AI1)
+ * SMART PROBABILISTIC — 12-LAYER LEARNING ENGINE [REPEAT-AWARE + SMALL-FRUIT-ROTATION]
+ * ============================================================================
+ */
+
+// ============================================================
+// ⚙️ 1. الإعدادات
+// ============================================================
+const INVERT_PREDICTION_MODE = true;
+const LIGHT_JITTER_RANGE = 0.10;
+const MAX_WEIGHT_CAP = 45;
+const MIN_WEIGHT_FLOOR = 1;
+
+const RECENCY_FLOOR = 0.35;
+const COVERAGE_FLOOR = 0.40;
+
+const ENSEMBLE_WEIGHTS = {
+  frequency:      0.08,
+  recency:        0.12,
+  markov1:        0.10,
+  markov2:        0.06,
+  coverage:       0.08,
+  gap:            0.10,
+  cooccurrence:   0.05,
+  volatility:     0.05,
+  streak:         0.05,
+  bayesian:       0.06,
+  repeatTendency: 0.15,
+  loopCycle:      0.10
+};
+
+const MEMORY_WINDOW = 7;
+const MAX_GAPS_PER_FRUIT = 20;
+const REPEAT_LOOKBACK = 10;
+
+// ============================================================
+// 🗂️ 2. قاموس الفواكه ومربعات الواجهة
+// ============================================================
+const fruitNameToIdMap = {
+  'برتقال': 1, 'ليمون': 2, 'عنب': 3, 'كرز': 4,
+  'تفاح': 5, 'بطيخ': 6, 'مانجو': 7, 'فراولة': 8,
+  'orange': 1, 'lemon': 2, 'grape': 3, 'cherry': 4,
+  'apple': 5, 'watermelon': 6, 'mango': 7, 'strawberry': 8,
+  'برتق': 1, 'لمون': 2, 'عنبة': 3, 'كرزة': 4,
+  'تفاحة': 5, 'بطيخة': 6, 'مانجة': 7, 'فراوله': 8
+};
+
+const FRUIT_NAMES_AR = {
+  1: 'برتقال', 2: 'ليمون', 3: 'عنب', 4: 'كرز',
+  5: 'تفاح', 6: 'بطيخ', 7: 'مانجو', 8: 'فراولة'
+};
+
+const SMALL_FRUIT_IDS = [1, 2, 3, 5];
+const BIG_FRUIT_IDS = [4, 6, 7, 8];
+
+const BOARD_SLOTS = [
+  { id: 1, key: 'orange',     name: 'البرتقال', top: '10%', left: '10%' },
+  { id: 2, key: 'lemon',      name: 'الليمون',  top: '10%', left: '43%' },
+  { id: 3, key: 'berry',      name: 'العنب',    top: '10%', left: '76%' },
+  { id: 4, key: 'cherry',     name: 'الكرز',    top: '43%', left: '10%' },
+  { id: 0, key: 'LED_CENTER', isCenter: true },
+  { id: 5, key: 'apple',      name: 'التفاح',   top: '43%', left: '76%' },
+  { id: 6, key: 'watermelon', name: 'البطيخ',   top: '76%', left: '10%' },
+  { id: 7, key: 'mango',      name: 'المانجو',  top: '76%', left: '43%' },
+  { id: 8, key: 'strawberry', name: 'الفراولة', top: '76%', left: '76%' }
+];
+
+const ACTIVE_FRUIT_SLOTS = BOARD_SLOTS.filter(s => !s.isCenter);
+
+// ============================================================
+// 🧠 3. حالة الذاكرة الموسّعة
+// ============================================================
+let ai1History = [];
+let ai1Occurrences = {};
+let learningBoost = {};
+let totalTrained = 0;
+let trainedFruitsLog = [];
+
+let fullHistory = [];
+let fullOccurrences = {};
+let roundCounter = 0;
+
+let markov1Matrix = {};
+let markov2Matrix = {};
+let cooccurrenceMatrix = {};
+let gapHistory = {};
+let lastAppearanceRound = {};
+let streakHistory = {};
+let hourDistribution = {};
+
+let repeatOutcomes = {};
+let roundSnapshots = [];
+
+let smallPredictionTracker = {};
+let currentPredictionRound = 0;
+
+// ============================================================
+// 🛠️ 4. أدوات مساعدة
+// ============================================================
+function shuffleArray(array) {
+  let newArray = [...array];
+  for (let i = newArray.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [newArray[i], newArray[j]] = [newArray[j], newArray[i]];
+  }
+  return newArray;
+}
+
+function strongShuffle(array, passes = 3) {
+  let result = [...array];
+  for (let p = 0; p < passes; p++) result = shuffleArray(result);
+  return result;
+}
+
+function nextInt(max) { return Math.floor(Math.random() * max); }
+
+function normalizeSelection(sel) {
+  if (!sel || !Array.isArray(sel)) return [];
+  return sel.map(x => Number(x)).filter(x => !isNaN(x));
+}
+
+function clamp(v, min, max) {
+  if (v < min) return min;
+  if (v > max) return max;
+  return v;
+}
+
+function safeDivide(a, b, fallback = 0) {
+  return (b === 0 || !isFinite(b)) ? fallback : a / b;
+}
+
+function mean(arr) {
+  if (!arr || arr.length === 0) return 0;
+  let s = 0;
+  for (let v of arr) s += v;
+  return s / arr.length;
+}
+
+function stdDev(arr) {
+  if (!arr || arr.length < 2) return 0;
+  let m = mean(arr);
+  let s = 0;
+  for (let v of arr) s += (v - m) * (v - m);
+  return Math.sqrt(s / arr.length);
+}
+
+function ensureObj(obj, key) {
+  if (!obj[key]) obj[key] = {};
+  return obj[key];
+}
+
+function ensureArr(obj, key) {
+  if (!obj[key]) obj[key] = [];
+  return obj[key];
+}
+
+function ensureNum(obj, key, def = 0) {
+  if (obj[key] === undefined) obj[key] = def;
+  return obj[key];
+}
+
+// ============================================================
+// 📚 5. دوال التحديث (التعلم الشامل)
+// ============================================================
+function updateAIMemory(winningIds) {
+  if (!winningIds || winningIds.length === 0) return;
+
+  let roundIds = winningIds.map(Number).filter(x => !isNaN(x));
+  roundSnapshots.push({
+    round: roundCounter,
+    ids: [...roundIds]
+  });
+  if (roundSnapshots.length > 20) roundSnapshots.shift();
+
+  updateRepeatOutcomes(roundIds);
+
+  for (let rawId of winningIds) {
+    let id = Number(rawId);
+    if (isNaN(id)) continue;
+
+    ai1History.push(id);
+    ai1Occurrences[id] = (ai1Occurrences[id] || 0) + 1;
+    if (ai1History.length > MEMORY_WINDOW) {
+      let forgotten = ai1History.shift();
+      if (ai1Occurrences[forgotten] > 1) ai1Occurrences[forgotten]--;
+      else delete ai1Occurrences[forgotten];
+    }
+
+    fullHistory.push(id);
+    fullOccurrences[id] = (fullOccurrences[id] || 0) + 1;
+
+    if (lastAppearanceRound[id] !== undefined) {
+      let gap = roundCounter - lastAppearanceRound[id];
+      let gaps = ensureArr(gapHistory, id);
+      gaps.push(gap);
+      if (gaps.length > MAX_GAPS_PER_FRUIT) gaps.shift();
+    }
+    lastAppearanceRound[id] = roundCounter;
+
+    let streakList = ensureArr(streakHistory, id);
+    if (streakList.length === 0 || streakList[streakList.length - 1].closed) {
+      streakList.push({ length: 1, closed: false });
+    } else {
+      streakList[streakList.length - 1].length++;
+    }
+
+    let hour = new Date().getHours();
+    let hourDist = ensureObj(hourDistribution, hour);
+    hourDist[id] = (hourDist[id] || 0) + 1;
+  }
+
+  updateMarkovMatrices(winningIds);
+  updateCooccurrence(winningIds);
+
+  roundCounter++;
+}
+
+function updateRepeatOutcomes(currentRoundIds) {
+  if (roundSnapshots.length < 2) return;
+
+  let prevSnapshot = roundSnapshots[roundSnapshots.length - 2];
+  let currSnapshot = roundSnapshots[roundSnapshots.length - 1];
+  let currSet = new Set(currSnapshot.ids);
+
+  for (let id of prevSnapshot.ids) {
+    let repeated = currSet.has(id);
+    let rec = ensureObj(repeatOutcomes, id);
+    if (!rec.nextRepeats) rec.nextRepeats = 0;
+    if (!rec.nextTotal) rec.nextTotal = 0;
+    rec.nextTotal++;
+    if (repeated) rec.nextRepeats++;
+  }
+
+  for (let id of currSnapshot.ids) {
+    let rec = ensureObj(repeatOutcomes, id);
+    if (rec.appearances === undefined) rec.appearances = 0;
+    rec.appearances++;
+  }
+}
+
+function updateMarkovMatrices(winningIds) {
+  let ids = winningIds.map(Number).filter(x => !isNaN(x));
+  if (ids.length === 0) return;
+
+  let size = fullHistory.length;
+  let start = Math.max(0, size - 5);
+  for (let i = Math.max(1, start); i < size; i++) {
+    let from = fullHistory[i - 1];
+    let to = fullHistory[i];
+    let row = ensureObj(markov1Matrix, from);
+    row[to] = (row[to] || 0) + 1;
+
+    if (i >= 2) {
+      let from2 = fullHistory[i - 2] + '_' + fullHistory[i - 1];
+      let row2 = ensureObj(markov2Matrix, from2);
+      row2[to] = (row2[to] || 0) + 1;
+    }
+  }
+}
+
+function updateCooccurrence(winningIds) {
+  let ids = winningIds.map(Number).filter(x => !isNaN(x));
+  for (let a of ids) {
+    for (let b of ids) {
+      if (a === b) continue;
+      let rowA = ensureObj(cooccurrenceMatrix, a);
+      rowA[b] = (rowA[b] || 0) + 1;
+    }
+  }
+}
+
+// ============================================================
+// 🎓 6. واجهة التدريب
+// ============================================================
+function trainAlgorithm(fruitName) {
+  if (!fruitName || typeof fruitName !== 'string') return false;
+
+  const cleanName = fruitName.trim().toLowerCase().replace(/\s+/g, '');
+  if (cleanName === '') return false;
+
+  let foundId = null;
+  for (const key in fruitNameToIdMap) {
+    if (key.toLowerCase() === cleanName) {
+      foundId = fruitNameToIdMap[key];
+      break;
+    }
+  }
+  if (!foundId) return false;
+
+  updateAIMemory([foundId]);
+  learningBoost[foundId] = (learningBoost[foundId] || 0) + 1;
+  totalTrained++;
+  trainedFruitsLog.push({
+    name: fruitName.trim(),
+    id: foundId,
+    boost: learningBoost[foundId],
+    round: roundCounter,
+    time: new Date().toLocaleTimeString()
+  });
+
+  return {
+    success: true,
+    id: foundId,
+    boost: learningBoost[foundId],
+    totalTrained: totalTrained,
+    round: roundCounter
+  };
+}
+
+// ============================================================
+// 🧩 7. الطبقة 1: تحليل التكرار
+// ============================================================
+function layerFrequency(slots) {
+  let result = {};
+  let shortTotal = ai1History.length;
+  let midTotal = Math.min(14, fullHistory.length);
+  let longTotal = fullHistory.length;
+
+  let midCounts = {};
+  let midSlice = fullHistory.slice(-14);
+  for (let id of midSlice) midCounts[id] = (midCounts[id] || 0) + 1;
+
+  for (let slot of slots) {
+    let id = slot.id;
+    let shortCount = ai1Occurrences[id] || 0;
+    let midCount = midCounts[id] || 0;
+    let longCount = fullOccurrences[id] || 0;
+
+    let shortFreq = safeDivide(shortCount, shortTotal, 0);
+    let midFreq   = safeDivide(midCount, midTotal, 0);
+    let longFreq  = safeDivide(longCount, longTotal, 0);
+
+    let score = (shortFreq * 0.5) + (midFreq * 0.3) + (longFreq * 0.2);
+    result[id] = clamp(score, 0, 1);
+  }
+
+  return result;
+}
+
+// ============================================================
+// 🌟 8. الطبقة 2: اضمحلال الحداثة (مع أرضية)
+// ============================================================
+function layerRecency(slots) {
+  let result = {};
+  let halfLife = 5.0;
+  let currentRound = roundCounter;
+
+  for (let slot of slots) {
+    let id = slot.id;
+    let lastRound = lastAppearanceRound[id];
+
+    if (lastRound === undefined) {
+      result[id] = 1.0;
+      continue;
+    }
+
+    let roundsSince = currentRound - lastRound;
+    if (roundsSince < 0) roundsSince = 0;
+
+    let decay = 1 - Math.exp(-roundsSince / halfLife);
+    let finalScore = RECENCY_FLOOR + (1 - RECENCY_FLOOR) * decay;
+    result[id] = clamp(finalScore, RECENCY_FLOOR, 1);
+  }
+
+  return result;
+}
+
+// ============================================================
+// 🔗 9. الطبقة 3: ماركوف 1
+// ============================================================
+function layerMarkov1(slots) {
+  let result = {};
+  for (let slot of slots) result[slot.id] = 0;
+
+  if (fullHistory.length < 2) return result;
+
+  let lastFruit = fullHistory[fullHistory.length - 1];
+  let row = markov1Matrix[lastFruit];
+  if (!row) return result;
+
+  let rowSum = 0;
+  for (let k in row) rowSum += row[k];
+  if (rowSum === 0) return result;
+
+  for (let slot of slots) {
+    let id = slot.id;
+    let count = row[id] || 0;
+    result[id] = clamp(count / rowSum, 0, 1);
+  }
+
+  return result;
+}
+
+// ============================================================
+// 🔗🔗 10. الطبقة 4: ماركوف 2
+// ============================================================
+function layerMarkov2(slots) {
+  let result = {};
+  for (let slot of slots) result[slot.id] = 0;
+
+  if (fullHistory.length < 3) return result;
+
+  let size = fullHistory.length;
+  let key = fullHistory[size - 2] + '_' + fullHistory[size - 1];
+  let row = markov2Matrix[key];
+  if (!row) return result;
+
+  let rowSum = 0;
+  for (let k in row) rowSum += row[k];
+  if (rowSum === 0) return result;
+
+  for (let slot of slots) {
+    let id = slot.id;
+    let count = row[id] || 0;
+    result[id] = clamp(count / rowSum, 0, 1);
+  }
+
+  return result;
+}
+
+// ============================================================
+// 🎯 11. الطبقة 5: التغطية
+// ============================================================
+function layerCoverage(slots) {
+  let result = {};
+  for (let slot of slots) {
+    let id = slot.id;
+    let count = ai1Occurrences[id] || 0;
+
+    if (count === 0) {
+      result[id] = 1.0;
+    } else {
+      let score = COVERAGE_FLOOR + 0.08 * count;
+      result[id] = clamp(score, COVERAGE_FLOOR, 0.75);
+    }
+  }
+  return result;
+}
+
+// ============================================================
+// 📏 12. الطبقة 6: تحليل الفجوات
+// ============================================================
+function layerGap(slots) {
+  let result = {};
+  for (let slot of slots) result[slot.id] = 0.5;
+
+  let currentRound = roundCounter;
+
+  for (let slot of slots) {
+    let id = slot.id;
+    let gaps = gapHistory[id];
+    let lastRound = lastAppearanceRound[id];
+
+    if (!gaps || gaps.length === 0) {
+      if (lastRound === undefined) {
+        result[id] = 1.0;
+      } else {
+        let roundsSince = currentRound - lastRound;
+        result[id] = clamp(roundsSince / 10, 0, 1);
+      }
+      continue;
+    }
+
+    let avgGap = mean(gaps);
+    if (avgGap <= 0) avgGap = 1;
+
+    let currentGap = lastRound !== undefined ? (currentRound - lastRound) : avgGap * 2;
+    if (currentGap < 0) currentGap = 0;
+
+    let overdueRatio = currentGap / avgGap;
+    overdueRatio = clamp(overdueRatio, 0, 2);
+    result[id] = overdueRatio / 2;
+  }
+
+  return result;
+}
+
+// ============================================================
+// 👥 13. الطبقة 7: التزامن
+// ============================================================
+function layerCooccurrence(slots) {
+  let result = {};
+  for (let slot of slots) result[slot.id] = 0;
+
+  if (fullHistory.length < 2) return result;
+
+  let recent = fullHistory.slice(-5);
+  let recentSet = new Set(recent);
+
+  for (let slot of slots) {
+    let id = slot.id;
+    let row = cooccurrenceMatrix[id];
+    if (!row) continue;
+
+    let total = 0;
+    for (let k in row) total += row[k];
+    if (total === 0) continue;
+
+    let coSum = 0;
+    for (let otherId in row) {
+      if (recentSet.has(Number(otherId))) {
+        coSum += row[otherId];
+      }
+    }
+    result[id] = clamp(coSum / total, 0, 1);
+  }
+
+  return result;
+}
+
+// ============================================================
+// 📊 14. الطبقة 8: التذبذب
+// ============================================================
+function layerVolatility(slots) {
+  let result = {};
+  for (let slot of slots) result[slot.id] = 0.5;
+
+  for (let slot of slots) {
+    let id = slot.id;
+    let gaps = gapHistory[id];
+
+    if (!gaps || gaps.length < 2) continue;
+
+    let avg = mean(gaps);
+    if (avg <= 0) continue;
+
+    let std = stdDev(gaps);
+    let cv = std / avg;
+    let reliability = 1 / (1 + cv);
+
+    let lastRound = lastAppearanceRound[id];
+    let currentGap = lastRound !== undefined ? (roundCounter - lastRound) : avg;
+
+    let overdue = currentGap / avg;
+    overdue = clamp(overdue, 0, 1.5);
+
+    result[id] = clamp(reliability * (overdue / 1.5), 0, 1);
+  }
+
+  return result;
+}
+
+// ============================================================
+// 🔁 15. الطبقة 9: كشف السلاسل
+// ============================================================
+function layerStreak(slots) {
+  let result = {};
+  for (let slot of slots) result[slot.id] = 0;
+
+  for (let slot of slots) {
+    let id = slot.id;
+    let streaks = streakHistory[id];
+
+    if (!streaks || streaks.length === 0) {
+      result[id] = 0.5;
+      continue;
+    }
+
+    let avgStreak = mean(streaks.map(s => s.length));
+    if (avgStreak <= 0) avgStreak = 1;
+
+    let currentStreak = streaks[streaks.length - 1];
+    let currentLen = currentStreak.length;
+
+    if (currentStreak.closed) {
+      result[id] = clamp(avgStreak / 3, 0, 1);
+    } else {
+      if (currentLen < avgStreak) {
+        result[id] = 0.3;
+      } else {
+        result[id] = 0.6;
+      }
+    }
+  }
+
+  return result;
+}
+
+// ============================================================
+// ⚖️ 16. الطبقة 10: التمهيد البايزي
+// ============================================================
+function layerBayesian(slots) {
+  let result = {};
+  let priorStrength = 0.15;
+
+  for (let slot of slots) {
+    let id = slot.id;
+    let count = fullOccurrences[id] || 0;
+    let total = fullHistory.length;
+    let n = slots.length || 8;
+    let score = safeDivide(count + priorStrength, total + priorStrength * n, 1 / n);
+    result[id] = clamp(score * n, 0, 1);
+  }
+
+  return result;
+}
+
+// ============================================================
+// 🆕 17. الطبقة 11: ميل التكرار
+// ============================================================
+function layerRepeatTendency(slots) {
+  let result = {};
+  for (let slot of slots) result[slot.id] = 0.5;
+
+  if (fullHistory.length < 2) return result;
+
+  let lastRound = roundSnapshots.length > 0
+    ? roundSnapshots[roundSnapshots.length - 1]
+    : null;
+
+  let recentIds = new Set(lastRound ? lastRound.ids : []);
+
+  for (let slot of slots) {
+    let id = slot.id;
+    let rec = repeatOutcomes[id];
+
+    if (!rec || !rec.nextTotal || rec.nextTotal === 0) {
+      result[id] = 0.5;
+      continue;
+    }
+
+    let repeatRate = safeDivide(rec.nextRepeats, rec.nextTotal, 0.5);
+
+    if (recentIds.has(id)) {
+      result[id] = clamp(0.5 + repeatRate * 0.5, 0, 1);
+    } else {
+      result[id] = clamp(0.3 + repeatRate * 0.3, 0, 1);
+    }
+  }
+
+  return result;
+}
+
+// ============================================================
+// 🆕 18. الطبقة 12: كشف الدورات القصيرة
+// ============================================================
+function layerLoopCycle(slots) {
+  let result = {};
+  for (let slot of slots) result[slot.id] = 0.5;
+
+  let currentRound = roundCounter;
+
+  for (let slot of slots) {
+    let id = slot.id;
+    let gaps = gapHistory[id];
+
+    if (!gaps || gaps.length < 3) continue;
+
+    let avgGap = mean(gaps);
+    let stdGap = stdDev(gaps);
+
+    if (avgGap <= 0) continue;
+
+    let cv = stdGap / avgGap;
+
+    if (cv > 0.5) {
+      result[id] = 0.3;
+      continue;
+    }
+
+    let lastRound = lastAppearanceRound[id];
+    if (lastRound === undefined) {
+      result[id] = 0.5;
+      continue;
+    }
+
+    let roundsSince = currentRound - lastRound;
+    let expectedRounds = avgGap;
+
+    let distance = Math.abs(roundsSince - expectedRounds);
+    let proximity = 1 - clamp(distance / (expectedRounds + 1), 0, 1);
+    let regularity = 1 - cv;
+
+    result[id] = clamp(proximity * regularity + 0.2, 0, 1);
+  }
+
+  return result;
+}
+
+// ============================================================
+// 🧬 19. مجمّع الطبقات
+// ============================================================
+function computeEnsembleScores(slots, prevSel) {
+  let L_freq    = layerFrequency(slots);
+  let L_rec     = layerRecency(slots);
+  let L_m1      = layerMarkov1(slots);
+  let L_m2      = layerMarkov2(slots);
+  let L_cov     = layerCoverage(slots);
+  let L_gap     = layerGap(slots);
+  let L_co      = layerCooccurrence(slots);
+  let L_vol     = layerVolatility(slots);
+  let L_streak  = layerStreak(slots);
+  let L_bayes   = layerBayesian(slots);
+  let L_repeat  = layerRepeatTendency(slots);
+  let L_loop    = layerLoopCycle(slots);
+
+  let prevBonus = {};
+  for (let slot of slots) {
+    prevBonus[slot.id] = prevSel.includes(slot.id) ? 0.05 : 0;
+  }
+
+  let ensemble = {};
+  for (let slot of slots) {
+    let id = slot.id;
+    let score =
+      (L_freq[id]   || 0) * ENSEMBLE_WEIGHTS.frequency +
+      (L_rec[id]    || 0) * ENSEMBLE_WEIGHTS.recency +
+      (L_m1[id]     || 0) * ENSEMBLE_WEIGHTS.markov1 +
+      (L_m2[id]     || 0) * ENSEMBLE_WEIGHTS.markov2 +
+      (L_cov[id]    || 0) * ENSEMBLE_WEIGHTS.coverage +
+      (L_gap[id]    || 0) * ENSEMBLE_WEIGHTS.gap +
+      (L_co[id]     || 0) * ENSEMBLE_WEIGHTS.cooccurrence +
+      (L_vol[id]    || 0) * ENSEMBLE_WEIGHTS.volatility +
+      (L_streak[id] || 0) * ENSEMBLE_WEIGHTS.streak +
+      (L_bayes[id]  || 0) * ENSEMBLE_WEIGHTS.bayesian +
+      (L_repeat[id] || 0) * ENSEMBLE_WEIGHTS.repeatTendency +
+      (L_loop[id]   || 0) * ENSEMBLE_WEIGHTS.loopCycle +
+      prevBonus[id];
+
+    if (score < 0.001) score = 0.001;
+    ensemble[id] = score;
+  }
+
+  return {
+    scores: ensemble,
+    breakdown: {
+      frequency: L_freq,
+      recency: L_rec,
+      markov1: L_m1,
+      markov2: L_m2,
+      coverage: L_cov,
+      gap: L_gap,
+      cooccurrence: L_co,
+      volatility: L_vol,
+      streak: L_streak,
+      bayesian: L_bayes,
+      repeatTendency: L_repeat,
+      loopCycle: L_loop
+    }
+  };
+}
+
+// ============================================================
+// 📊 20. التطبيع
+// ============================================================
+function normalizeToProbabilities(scores) {
+  let total = 0;
+  for (let id in scores) total += scores[id];
+
+  if (total <= 0) {
+    let keys = Object.keys(scores);
+    let uniform = {};
+    let n = keys.length || 1;
+    for (let id of keys) uniform[id] = 100 / n;
+    return uniform;
+  }
+
+  let probs = {};
+  for (let id in scores) probs[id] = (scores[id] / total) * 100;
+  return probs;
+}
+
+// ============================================================
+// 🎲 21. Jitter
+// ============================================================
+function applyLightJitter(probs) {
+  let jittered = {};
+  for (let id in probs) {
+    let jitter = (1 - LIGHT_JITTER_RANGE) + Math.random() * (2 * LIGHT_JITTER_RANGE);
+    jittered[id] = probs[id] * jitter;
+  }
+  let total = 0;
+  for (let id in jittered) total += jittered[id];
+  if (total <= 0) return probs;
+  for (let id in jittered) jittered[id] = (jittered[id] / total) * 100;
+  return jittered;
+}
+
+// ============================================================
+// 🔄 22. القلب
+// ============================================================
+function invertProbabilities(probs) {
+  let inverted = {};
+  for (let id in probs) inverted[id] = 100 - probs[id];
+  let total = 0;
+  for (let id in inverted) total += inverted[id];
+  if (total <= 0) return probs;
+  for (let id in inverted) inverted[id] = (inverted[id] / total) * 100;
+  return inverted;
+}
+
+// ============================================================
+// 🧮 23. حساب الاحتمالات النهائية
+// ============================================================
+function calculateAllProbabilities(slots, previousSelection) {
+  let prevSel = normalizeSelection(previousSelection);
+
+  let ensemble = computeEnsembleScores(slots, prevSel);
+  let probs = normalizeToProbabilities(ensemble.scores);
+  probs = applyLightJitter(probs);
+  if (INVERT_PREDICTION_MODE) probs = invertProbabilities(probs);
+
+  return {
+    probabilities: probs,
+    breakdown: ensemble.breakdown
+  };
+}
+
+// ============================================================
+// 🏋️ 24. حساب الأوزان
+// ============================================================
+function calculateAllFruitWeights(slots, previousSelection) {
+  let result = calculateAllProbabilities(slots, previousSelection);
+  let weights = {};
+  for (let id in result.probabilities) {
+    weights[id] = Math.max(1, Math.round(result.probabilities[id]));
+  }
+  return weights;
+}
+
+// ============================================================
+// 🎰 25. السحب المرجّح
+// ============================================================
+function pickMultipleFromPool(pool, predictionWeights, count, usedIds) {
+  let available = pool.filter(s => !usedIds.has(s.id));
+  if (available.length < count) return available;
+
+  let lotteryPool = [];
+  for (let slot of available) {
+    let w = predictionWeights[slot.id] || 1;
+    for (let i = 0; i < w; i++) lotteryPool.push(slot);
+  }
+
+  if (lotteryPool.length === 0) {
+    let shuffled = strongShuffle(available, 3);
+    return shuffled.slice(0, count);
+  }
+
+  lotteryPool = strongShuffle(lotteryPool, 3);
+
+  let picked = [];
+  let pickedIds = new Set();
+  for (let slot of lotteryPool) {
+    if (!pickedIds.has(slot.id)) {
+      picked.push(slot);
+      pickedIds.add(slot.id);
+    }
+    if (picked.length === count) break;
+  }
+  return picked;
+}
+
+// ============================================================
+// 🆕 25.5. اختيار الفواكه الصغيرة مع الإدراج الإجباري
+// ============================================================
+function selectSmallFruitsWithForcedInclusion(smallPool, weights, count, usedIds) {
+  usedIds = usedIds || new Set();
+
+  let items = smallPool
+    .filter(slot => !usedIds.has(slot.id))
+    .map(slot => {
+      let lastPred = smallPredictionTracker[slot.id];
+      let roundsOut;
+      if (lastPred === undefined) {
+        roundsOut = 999;
+      } else {
+        roundsOut = currentPredictionRound - lastPred - 1;
+        if (roundsOut < 0) roundsOut = 0;
+      }
+      return { slot: slot, roundsOut: roundsOut };
+    });
+
+  items.sort((a, b) => {
+    if (b.roundsOut !== a.roundsOut) return b.roundsOut - a.roundsOut;
+    let wa = weights[a.slot.id] || 1;
+    let wb = weights[b.slot.id] || 1;
+    return wb - wa;
+  });
+
+  let picked = [];
+  let pickedIds = new Set();
+
+  for (let item of items) {
+    if (picked.length >= count) break;
+    if (item.roundsOut >= 1 && !pickedIds.has(item.slot.id)) {
+      picked.push(item.slot);
+      pickedIds.add(item.slot.id);
+    }
+  }
+
+  if (picked.length < count) {
+    let remaining = items
+      .filter(x => !pickedIds.has(x.slot.id))
+      .map(x => x.slot);
+
+    let needed = count - picked.length;
+    let more = pickMultipleFromPool(remaining, weights, needed, pickedIds);
+
+    for (let s of more) {
+      picked.push(s);
+      pickedIds.add(s.id);
+    }
+  }
+
+  return picked;
+}
+
+// ============================================================
+// 🏗️ 26. بناء كائن التوقع
+// ============================================================
+function buildPrediction(slot, category, allProbs, breakdown) {
+  let groupIds = category === 'SMALL' ? SMALL_FRUIT_IDS : BIG_FRUIT_IDS;
+
+  let groupTotal = 0;
+  for (let gid of groupIds) {
+    if (allProbs[gid] !== undefined) groupTotal += allProbs[gid];
+  }
+
+  let rawProb = groupTotal > 0
+    ? (allProbs[slot.id] / groupTotal) * 100
+    : 100 / groupIds.length;
+
+  let probability = Math.round(rawProb * 10) / 10;
+  let confidence = Math.round(clamp(probability + 25, 40, 99));
+
+  let layerDetails = {};
+  for (let layerName in breakdown) {
+    let layerMap = breakdown[layerName];
+    if (layerMap && layerMap[slot.id] !== undefined) {
+      layerDetails[layerName] = Math.round(layerMap[slot.id] * 1000) / 1000;
+    }
+  }
+
+  let roundsSincePredicted = null;
+  if (category === 'SMALL') {
+    let lastPred = smallPredictionTracker[slot.id];
+    if (lastPred === undefined) {
+      roundsSincePredicted = 'never';
+    } else {
+      roundsSincePredicted = currentPredictionRound - lastPred - 1;
+      if (roundsSincePredicted < 0) roundsSincePredicted = 0;
+    }
+  }
+
+  return {
+    id: slot.id,
+    nameAr: FRUIT_NAMES_AR[slot.id] || '',
+    top: slot.top,
+    left: slot.left,
+    weight: Math.max(1, Math.round(allProbs[slot.id] || 1)),
+    probability: probability,
+    confidence: confidence,
+    score: (probability * 10).toFixed(1),
+    minority: (probability / 10).toFixed(1),
+    category: category,
+    inverted: INVERT_PREDICTION_MODE,
+    roundsSincePredicted: roundsSincePredicted,
+    layers: layerDetails
+  };
+}
+
+// ============================================================
+// 🎯 27. توليد 5 توقعات
+// ============================================================
+function generatePrediction(slots, previousSelection) {
+  try {
+    if (!slots || slots.length === 0) {
+      throw new Error("بيانات الفواكه مفقودة.");
+    }
+
+    if (previousSelection && previousSelection.length > 0) {
+      updateAIMemory(previousSelection);
+    }
+
+    let smallPool = slots.filter(s => SMALL_FRUIT_IDS.includes(s.id));
+    let bigPool = slots.filter(s => BIG_FRUIT_IDS.includes(s.id));
+
+    if (smallPool.length < 3) {
+      throw new Error("عدد الفواكه الصغيرة غير كافٍ.");
+    }
+    if (bigPool.length < 2) {
+      throw new Error("عدد الفواكه الكبيرة غير كافٍ.");
+    }
+
+    let calc = calculateAllProbabilities(slots, previousSelection);
+    let probs = calc.probabilities;
+    let breakdown = calc.breakdown;
+
+    let weights = {};
+    for (let id in probs) weights[id] = Math.max(1, Math.round(probs[id]));
+
+    let result = [];
+    let usedIds = new Set();
+
+    let smallPicked = selectSmallFruitsWithForcedInclusion(smallPool, weights, 3, usedIds);
+    for (let slot of smallPicked) {
+      result.push(buildPrediction(slot, 'SMALL', probs, breakdown));
+      usedIds.add(slot.id);
+      smallPredictionTracker[slot.id] = currentPredictionRound;
+    }
+    currentPredictionRound++;
+
+    let bigPicked = pickMultipleFromPool(bigPool, weights, 2, usedIds);
+    for (let slot of bigPicked) {
+      result.push(buildPrediction(slot, 'BIG', probs, breakdown));
+      usedIds.add(slot.id);
+    }
+
+    if (result.length !== 5) {
+      throw new Error("فشل استخراج 5 توقعات.");
+    }
+
+    result.sort((a, b) => b.probability - a.probability);
+    return result;
+  } catch (error) {
+    console.error("خطأ في الخوارزمية الأولى:", error.message);
+    return null;
+  }
+}
+
+// ============================================================
+// 📈 28. إحصائيات تفصيلية
+// ============================================================
+function getDetailedStats() {
+  let fruitStats = {};
+  for (let id in FRUIT_NAMES_AR) {
+    let numId = Number(id);
+    let gaps = gapHistory[numId] || [];
+    let rec = repeatOutcomes[numId] || {};
+    let lastPred = smallPredictionTracker[numId];
+
+    fruitStats[id] = {
+      nameAr: FRUIT_NAMES_AR[id],
+      fullCount: fullOccurrences[id] || 0,
+      windowCount: ai1Occurrences[id] || 0,
+      lastRound: lastAppearanceRound[id] !== undefined ? lastAppearanceRound[id] : null,
+      roundsSince: lastAppearanceRound[id] !== undefined
+        ? (roundCounter - lastAppearanceRound[id])
+        : null,
+      avgGap: gaps.length > 0 ? Math.round(mean(gaps) * 100) / 100 : null,
+      gapStd: gaps.length > 1 ? Math.round(stdDev(gaps) * 100) / 100 : null,
+      totalStreaks: (streakHistory[numId] || []).length,
+      repeatRate: rec.nextTotal ? Math.round(safeDivide(rec.nextRepeats, rec.nextTotal) * 100) / 100 : null,
+      repeatTotal: rec.nextTotal || 0,
+      repeatCount: rec.nextRepeats || 0,
+      lastPredictedRound: lastPred !== undefined ? lastPred : null,
+      roundsSincePredicted: lastPred !== undefined
+        ? Math.max(0, currentPredictionRound - lastPred - 1)
+        : 'never'
+    };
+  }
+
+  return {
+    roundCounter,
+    totalTrained,
+    memorySize: ai1History.length,
+    fullHistorySize: fullHistory.length,
+    logSize: trainedFruitsLog.length,
+    inversionMode: INVERT_PREDICTION_MODE,
+    recencyFloor: RECENCY_FLOOR,
+    coverageFloor: COVERAGE_FLOOR,
+    currentPredictionRound: currentPredictionRound,
+    fruits: fruitStats
+  };
+}
+
+// ============================================================
+// 🔧 29. إدارة الحالة
+// ============================================================
+function getLearningStats() {
+  return {
+    totalTrained: totalTrained,
+    perFruit: { ...learningBoost },
+    memorySize: ai1History.length,
+    fullHistorySize: fullHistory.length,
+    logSize: trainedFruitsLog.length,
+    inversionMode: INVERT_PREDICTION_MODE,
+    roundCounter: roundCounter,
+    recencyFloor: RECENCY_FLOOR,
+    coverageFloor: COVERAGE_FLOOR,
+    repeatSnapshots: roundSnapshots.length,
+    currentPredictionRound: currentPredictionRound,
+    smallPredictionTracker: { ...smallPredictionTracker }
+  };
+}
+
+function getTrainedFruits() {
+  return [...trainedFruitsLog];
+}
+
+function resetLearning() {
+  ai1History = [];
+  ai1Occurrences = {};
+  learningBoost = {};
+  trainedFruitsLog = [];
+  totalTrained = 0;
+
+  fullHistory = [];
+  fullOccurrences = {};
+  roundCounter = 0;
+
+  markov1Matrix = {};
+  markov2Matrix = {};
+  cooccurrenceMatrix = {};
+  gapHistory = {};
+  lastAppearanceRound = {};
+  streakHistory = {};
+  hourDistribution = {};
+
+  repeatOutcomes = {};
+  roundSnapshots = [];
+
+  smallPredictionTracker = {};
+  currentPredictionRound = 0;
+
+  return true;
+}
+
+function getSmallFruitIds() { return [...SMALL_FRUIT_IDS]; }
+function getBigFruitIds() { return [...BIG_FRUIT_IDS]; }
+
+function getInversionMode() {
+  return INVERT_PREDICTION_MODE;
+}
+
+function setInversionMode(enabled) {
+  if (typeof enabled === 'boolean') {
+    return {
+      currentMode: INVERT_PREDICTION_MODE,
+      requestedMode: enabled,
+      note: "لتغيير الوضع، عدّل قيمة INVERT_PREDICTION_MODE في أعلى الملف."
+    };
+  }
+  return { currentMode: INVERT_PREDICTION_MODE };
+}
+
+// ============================================================
+// 🔙 30. توافق عكسي
+// ============================================================
+function invertWeightsMap(weightsMap, maxW = MAX_WEIGHT_CAP, minW = MIN_WEIGHT_FLOOR) {
+  let inverted = {};
+  for (let idStr in weightsMap) {
+    let orig = weightsMap[idStr];
+    let flipped = (maxW + minW) - orig;
+    if (flipped < minW) flipped = minW;
+    if (flipped > maxW) flipped = maxW;
+    inverted[idStr] = flipped;
+  }
+  return inverted;
+}
+
+// ============================================================
+// 🔬 31. تشخيص
+// ============================================================
+function debugPrintAllProbabilities(slots, previousSelection) {
+  let calc = calculateAllProbabilities(slots, previousSelection);
+  let probs = calc.probabilities;
+
+  let out = { small: {}, big: {} };
+  let smallTotal = 0, bigTotal = 0;
+  for (let gid of SMALL_FRUIT_IDS) smallTotal += (probs[gid] || 0);
+  for (let gid of BIG_FRUIT_IDS) bigTotal += (probs[gid] || 0);
+
+  for (let gid of SMALL_FRUIT_IDS) {
+    let lastPred = smallPredictionTracker[gid];
+    out.small[gid] = {
+      nameAr: FRUIT_NAMES_AR[gid],
+      probability: smallTotal > 0 ? Math.round((probs[gid] / smallTotal) * 1000) / 10 : 25,
+      roundsSincePredicted: lastPred === undefined ? 'never' : Math.max(0, currentPredictionRound - lastPred - 1)
+    };
+  }
+
+  for (let gid of BIG_FRUIT_IDS) {
+    out.big[gid] = {
+      nameAr: FRUIT_NAMES_AR[gid],
+      probability: bigTotal > 0 ? Math.round((probs[gid] / bigTotal) * 1000) / 10 : 25
+    };
+  }
+
+  return out;
+}
+
+// ============================================================
+// 🧪 32. اختبار ذاتي
+// ============================================================
+function runSelfTest() {
+  let slots = [
+    { id: 1, top: '10%', left: '10%' },
+    { id: 2, top: '10%', left: '30%' },
+    { id: 3, top: '10%', left: '50%' },
+    { id: 5, top: '10%', left: '70%' },
+    { id: 4, top: '50%', left: '10%' },
+    { id: 6, top: '50%', left: '30%' },
+    { id: 7, top: '50%', left: '50%' },
+    { id: 8, top: '50%', left: '70%' }
+  ];
+
+  trainAlgorithm('تفاح');
+  trainAlgorithm('برتقال');
+  trainAlgorithm('كرز');
+  trainAlgorithm('مانجو');
+  trainAlgorithm('عنب');
+  trainAlgorithm('تفاح');
+  trainAlgorithm('ليمون');
+  trainAlgorithm('تفاح');
+
+  let preds = generatePrediction(slots, []);
+  let debug = debugPrintAllProbabilities(slots, []);
+  let stats = getDetailedStats();
+
+  return { predictions: preds, probabilities: debug, stats: stats };
+}
+
+// ============================================================
+// 🎮 كود ربط الواجهة، الأضواء الخفيفة، وسحب التوقعات
+// ============================================================
+let lastTrainedId = null;
+let waitingForWinnerInput = true;
+let lockSeconds = 0;
+let lockTimer = null;
+let isScanning = false;
+let audioEnabled = true;
+let audioCtx = null;
+
+function createAmbientParticles() {
+  const layer = document.getElementById('particlesLayer');
+  const colors = ['#c084fc', '#38bdf8', '#fde047', '#ffffff'];
+  for (let i = 0; i < 26; i++) {
+    const dot = document.createElement('div');
+    dot.className = 'light-speck';
+    const size = (Math.random() * 2.5 + 1.5).toFixed(1);
+    const color = colors[i % colors.length];
+    dot.style.width = size + 'px';
+    dot.style.height = size + 'px';
+    dot.style.left = (Math.random() * 100).toFixed(1) + '%';
+    dot.style.top = (Math.random() * 100).toFixed(1) + '%';
+    dot.style.background = color;
+    dot.style.boxShadow = `0 0 ${Number(size) * 3}px ${color}`;
+    dot.style.animationDuration = (Math.random() * 5 + 4).toFixed(1) + 's';
+    dot.style.animationDelay = (Math.random() * 4).toFixed(1) + 's';
+    layer.appendChild(dot);
+  }
+}
+
+function runSplash() {
+  const fill = document.getElementById('splashFill');
+  const pct = document.getElementById('splashPct');
+  const lbl = document.getElementById('splashLabel');
+  const scr = document.getElementById('splashOverlay');
+
+  let val = 0;
+  const iv = setInterval(() => {
+    val += 4;
+    if (val > 100) val = 100;
+    fill.style.width = val + '%';
+    pct.textContent = val + '%';
+    if (val === 36) lbl.textContent = 'جاري تهيئة النظام...';
+    if (val === 68) lbl.textContent = 'تفعيل العقل 2 ومحرك الـ 12 طبقة...';
+    if (val === 92) lbl.textContent = 'تجهيز أداة سحب التوقعات...';
+    if (val === 100) {
+      lbl.textContent = 'النظام جاهز ✓';
+      clearInterval(iv);
+      setTimeout(() => scr.classList.add('hidden'), 260);
+    }
+  }, 48);
+}
+
+function playTone(freq, dur = 0.06, type = 'sine') {
+  if (!audioEnabled) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    g.gain.setValueAtTime(0.055, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+    o.connect(g);
+    g.connect(audioCtx.destination);
+    o.start();
+    o.stop(audioCtx.currentTime + dur);
+  } catch (e) {}
+}
+
+function toggleAudio() {
+  audioEnabled = !audioEnabled;
+  document.getElementById('sndBtn').textContent = audioEnabled ? '🔊' : '🔇';
+}
+
+function initGrid() {
+  const grid = document.getElementById('overlayGrid');
+  grid.innerHTML = '';
+
+  BOARD_SLOTS.forEach(slot => {
+    if (slot.isCenter) {
+      grid.innerHTML += `
+        <div class="center-led">
+          <div class="led-digits" id="ledDigits">00</div>
+          <div class="led-caption" id="ledCaption">بانتظار الإدخال</div>
+        </div>
+      `;
+    } else {
+      grid.innerHTML += `
+        <div class="fruit-slot" id="slot-${slot.id}" onclick="recordWinningFruit(${slot.id})">
+          <div class="name-patch" id="patch-${slot.id}">${slot.name}</div>
+        </div>
+      `;
+    }
+  });
+
+  refreshControls();
+}
+
+function recordWinningFruit(fruitId) {
+  if (isScanning) return;
+  const fruitName = FRUIT_NAMES_AR[fruitId];
+  if (!fruitName) return;
+
+  playTone(620, 0.07, 'triangle');
+  const trained = trainAlgorithm(fruitName);
+  if (!trained || !trained.success) return;
+
+  lastTrainedId = fruitId;
+  waitingForWinnerInput = false;
+
+  const slotEl = document.getElementById(`slot-${fruitId}`);
+  if (slotEl) {
+    slotEl.classList.add('just-trained');
+    setTimeout(() => slotEl.classList.remove('just-trained'), 450);
+  }
+
+  const statusLine = document.getElementById('statusLine');
+  statusLine.classList.remove('warn-shake');
+
+  if (lockSeconds > 0) {
+    statusLine.innerHTML = `✅ تم تسجيل: <b>${fruitName}</b> • يفتح السحب بعد انتهاء الوقت`;
+  } else {
+    statusLine.innerHTML = `✅ تم تسجيل: <b>${fruitName}</b> • جاهز لسحب التوقعات (#${roundCounter})`;
+  }
+
+  refreshControls();
+}
+
+function undoLastFruit() {
+  if (isScanning || fullHistory.length === 0) return;
+  fullHistory.pop();
+  if (ai1History.length > 0) {
+    const removed = ai1History.pop();
+    if (ai1Occurrences[removed] > 1) ai1Occurrences[removed]--;
+    else delete ai1Occurrences[removed];
+  }
+  if (roundSnapshots.length > 0) roundSnapshots.pop();
+  if (roundCounter > 0) roundCounter--;
+
+  if (fullHistory.length === 0) {
+    waitingForWinnerInput = true;
+    document.getElementById('statusLine').innerHTML = '👆 اضغط على <b>الفاكهة التي نزلت</b> لتسجيلها';
+  } else {
+    const lastId = fullHistory[fullHistory.length - 1];
+    document.getElementById('statusLine').innerHTML = `↩️ آخر فاكهة: <b>${FRUIT_NAMES_AR[lastId]}</b>`;
+  }
+  refreshControls();
+  playTone(360, 0.06);
+}
+
+function refreshControls() {
+  const btn = document.getElementById('analyzeButton');
+  const digits = document.getElementById('ledDigits');
+  const cap = document.getElementById('ledCaption');
+
+  if (isScanning) {
+    btn.disabled = true;
+    btn.textContent = '⚡ جاري سحب التوقعات...';
+    return;
+  }
+
+  if (lockSeconds > 0) {
+    btn.disabled = true;
+    btn.textContent = `⏳ الجولة جارية (${lockSeconds} ثانية)`;
+    digits.textContent = lockSeconds < 10 ? '0' + lockSeconds : lockSeconds;
+    cap.textContent = 'قفل الجولة';
+    return;
+  }
+
+  if (waitingForWinnerInput) {
+    btn.disabled = true;
+    btn.textContent = 'سجّل الفاكهة الفائزة أولاً';
+    digits.textContent = '00';
+    cap.textContent = 'بانتظار الإدخال';
+    return;
+  }
+
+  btn.disabled = false;
+  btn.textContent = '⚡ سحب التوقعات الذكية';
+  digits.textContent = '00';
+  cap.textContent = 'جاهز للسحب';
+}
+
+function startRoundAnalysis() {
+  if (isScanning || lockSeconds > 0) return;
+
+  if (waitingForWinnerInput) {
+    const line = document.getElementById('statusLine');
+    line.classList.remove('warn-shake');
+    void line.offsetWidth;
+    line.classList.add('warn-shake');
+    return;
+  }
+
+  isScanning = true;
+  const grid = document.getElementById('overlayGrid');
+  grid.classList.remove('picks-active');
+
+  ACTIVE_FRUIT_SLOTS.forEach(s => {
+    document.getElementById(`slot-${s.id}`).classList.remove('is-scanning', 'is-picked', 'best-pick');
+    document.getElementById(`patch-${s.id}`).textContent = s.name;
+  });
+
+  refreshControls();
+
+  let step = 0;
+  const sweep = setInterval(() => {
+    ACTIVE_FRUIT_SLOTS.forEach(s => document.getElementById(`slot-${s.id}`).classList.remove('is-scanning'));
+    const active = ACTIVE_FRUIT_SLOTS[step % ACTIVE_FRUIT_SLOTS.length];
+    document.getElementById(`slot-${active.id}`).classList.add('is-scanning');
+    playTone(430 + (step * 35), 0.035, 'sine');
+    step++;
+  }, 85);
+
+  setTimeout(() => {
+    clearInterval(sweep);
+    ACTIVE_FRUIT_SLOTS.forEach(s => document.getElementById(`slot-${s.id}`).classList.remove('is-scanning'));
+
+    const prevSel = lastTrainedId ? [lastTrainedId] : [];
+    const picks = generatePrediction(ACTIVE_FRUIT_SLOTS, prevSel);
+    if (!picks) {
+      isScanning = false;
+      refreshControls();
+      return;
+    }
+
+    grid.classList.add('picks-active');
+
+    picks.forEach((p, idx) => {
+      const slotEl = document.getElementById(`slot-${p.id}`);
+      const patchEl = document.getElementById(`patch-${p.id}`);
+      slotEl.classList.add('is-picked');
+      if (idx === 0) {
+        slotEl.classList.add('best-pick');
+        patchEl.textContent = `★ ${p.nameAr}`;
+      }
+    });
+
+    playTone(880, 0.12, 'triangle');
+    isScanning = false;
+
+    waitingForWinnerInput = true;
+    lockSeconds = 30;
+    const topPick = picks[0];
+    document.getElementById('statusLine').innerHTML =
+      `🎯 الأقوى: <b style="color:#fde047;">${topPick.nameAr}</b> • بعد الجولة اضغط الفاكهة الفائزة`;
+
+    refreshControls();
+
+    if (lockTimer) clearInterval(lockTimer);
+    lockTimer = setInterval(() => {
+      lockSeconds -= 1;
+      if (lockSeconds <= 0) {
+        lockSeconds = 0;
+        clearInterval(lockTimer);
+      }
+      refreshControls();
+    }, 1000);
+  }, 950);
+}
+
+createAmbientParticles();
+initGrid();
+runSplash();
+</script>
+
+</body>
+</html>
